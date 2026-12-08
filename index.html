@@ -1,28 +1,223 @@
 <!DOCTYPE html>
-<html lang="kn"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<html lang="kn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BE Studios AI Voice Generator</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:18px;font-family:Arial,sans-serif;background:#10172a;color:#fff}.container{width:100%;max-width:740px;margin:28px auto;padding:26px;background:#1c2740;border:1px solid #344563;border-radius:16px}h1{text-align:center;color:#60c5ff;margin:0 0 8px}.subtitle{text-align:center;color:#ccd6eb;margin:0 0 22px}.plan{padding:14px;margin-bottom:22px;text-align:center;border-radius:10px;background:#123b36;border:1px solid #267a66;color:#b9f5d8;line-height:1.6}.plan strong{display:block;font-size:16px}#usageCount{font-size:20px;font-weight:bold}.field{margin:18px 0}label{display:block;margin-bottom:8px;font-size:16px;font-weight:bold}select,textarea{display:block;width:100%;padding:13px;border:2px solid #6b83a8;border-radius:9px;background:#fff;color:#152238;font-size:16px}select{min-height:48px;cursor:pointer}textarea{min-height:155px;resize:vertical;line-height:1.5}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}button{min-height:48px;padding:12px 14px;border:0;border-radius:9px;background:#1689e8;color:#fff;cursor:pointer;font-size:15px;font-weight:bold}button:disabled{opacity:.55;cursor:wait}#downloadButton{background:#16803c}.status{min-height:25px;margin-top:18px;text-align:center;color:#70e5a1;line-height:1.5}.footer{margin-top:25px;text-align:center;color:#9ba9c2;font-size:12px}.hidden{display:none!important}.premium-panel{margin-top:18px;padding:16px;border-radius:10px;background:#30264b;border:1px solid #8b6ac2;text-align:center}.premium-panel h2{margin:0 0 8px;color:#d8b4fe}.small-note{margin-top:16px;color:#bdc9dc;font-size:12px;line-height:1.5;text-align:center}@media(max-width:520px){body{padding:8px}.container{margin:8px auto;padding:18px}.actions{grid-template-columns:1fr}}
-</style></head><body><div class="container">
-<h1>BE STUDIOS AI VOICE GENERATOR</h1><p class="subtitle">Text to Speech Voice Generator</p>
-<div class="plan"><strong>FREE PLAN / ಉಚಿತ ಯೋಜನೆ</strong><span id="usageCount">Today: 2 free voices</span></div>
-<div id="generator">
-<div class="field"><label for="language">1. Select Language / ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ</label><select id="language"><option value="kn-IN">Kannada / ಕನ್ನಡ</option><option value="en-IN">English India</option><option value="en-US">English US</option></select></div>
-<div class="field"><label for="gender">2. Select Voice / ಧ್ವನಿ ಆಯ್ಕೆಮಾಡಿ</label><select id="gender"><option value="female">Female Voice / ಮಹಿಳಾ ಧ್ವನಿ</option><option value="male">Male Voice / ಪುರುಷ ಧ್ವನಿ</option></select></div>
-<div class="field"><label for="text">3. Enter Your Text / ನಿಮ್ಮ ಪಠ್ಯ ಬರೆಯಿರಿ</label><textarea id="text" maxlength="5000" placeholder="ನಿಮ್ಮ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಬರೆಯಿರಿ... / Enter your text here..."></textarea></div>
-<div class="field"><label for="speed">4. Voice Speed / ಧ್ವನಿಯ ವೇಗ</label><select id="speed"><option value="0.8">Slow / ನಿಧಾನ</option><option value="1" selected>Normal / ಸಾಮಾನ್ಯ</option><option value="1.2">Fast / ವೇಗ</option></select></div>
-<div class="actions"><button type="button" id="generateButton" onclick="generateVoice()">▶ Generate Voice</button><button type="button" id="downloadButton" onclick="downloadMp3()" disabled>⬇ Download MP3</button></div></div>
-<div id="premiumPanel" class="premium-panel hidden"><h2>✨ Premium Plan</h2><p>ನಿಮ್ಮ ಇಂದಿನ 2 ಉಚಿತ ಧ್ವನಿಗಳು ಮುಗಿದಿವೆ.</p><p>Premium ವ್ಯವಸ್ಥೆ ಮುಂದಿನ ಹಂತದಲ್ಲಿ ಸಕ್ರಿಯಗೊಳ್ಳಲಿದೆ.</p></div>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;font-family:Arial,sans-serif;background:#10172a;color:#fff}
+.container{width:100%;max-width:740px;margin:18px auto;padding:22px;background:#1c2740;border:1px solid #344563;border-radius:16px}
+h1{text-align:center;color:#60c5ff;margin:0 0 8px;font-size:25px}
+.subtitle{text-align:center;color:#ccd6eb;margin:0 0 20px}
+.panel{padding:16px;margin:16px 0;border:1px solid #405575;border-radius:12px;background:#17243b}
+h2{font-size:19px;margin:0 0 12px;color:#a9dcff}
+.field{margin:14px 0}
+label{display:block;margin-bottom:7px;font-weight:bold}
+input,select,textarea{display:block;width:100%;padding:12px;border:2px solid #6b83a8;border-radius:9px;background:#fff;color:#152238;font-size:16px}
+textarea{min-height:145px;resize:vertical;line-height:1.5}
+button{min-height:46px;padding:11px 14px;border:0;border-radius:9px;background:#1689e8;color:#fff;font-size:15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+button.secondary{background:#52647f}
+button.green{background:#16803c}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.plan{padding:14px;text-align:center;border-radius:10px;background:#123b36;border:1px solid #267a66;color:#b9f5d8;line-height:1.6}
+#usageCount{font-size:19px;font-weight:bold}
+.status{min-height:26px;margin-top:15px;text-align:center;color:#70e5a1;line-height:1.5;overflow-wrap:anywhere}
+.note{font-size:12px;color:#bdc9dc;line-height:1.55}
+.hidden{display:none!important}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plan-card{padding:14px;border:1px solid #8b6ac2;border-radius:10px;background:#30264b;text-align:center}
+.price{font-size:24px;color:#e4c8ff;font-weight:bold;margin:8px}
+#userInfo{overflow-wrap:anywhere;color:#cbd7ea}
+@media(max-width:520px){body{padding:7px}.container{margin:7px auto;padding:15px}.actions,.plan-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>BE STUDIOS AI VOICE GENERATOR</h1>
+<p class="subtitle">Text to Speech Voice Generator</p>
+
+<section class="panel" id="authPanel">
+<h2>Login / Sign Up</h2>
+<p class="note">à²¨à²¿à²®à³à²® à²‡à²®à³‡à²²à³ à²¬à²³à²¸à²¿ à²¹à³Šà²¸ à²–à²¾à²¤à³† à²¤à³†à²°à³†à²¯à²¿à²°à²¿ à²…à²¥à²µà²¾ Login à²®à²¾à²¡à²¿.</p>
+<div class="field"><label for="email">Email / à²‡à²®à³‡à²²à³</label><input id="email" type="email" autocomplete="email" placeholder="à²¨à²¿à²®à³à²® à²‡à²®à³‡à²²à³"></div>
+<div class="field"><label for="password">Password / à²ªà²¾à²¸à³â€Œà²µà²°à³à²¡à³</label><input id="password" type="password" autocomplete="current-password" placeholder="à²•à²¨à²¿à²·à³à²  6 à²…à²•à³à²·à²°à²—à²³à³"></div>
+<div class="actions">
+<button type="button" id="signupBtn">Sign Up / à²–à²¾à²¤à³† à²¤à³†à²°à³†à²¯à²¿à²°à²¿</button>
+<button type="button" id="loginBtn" class="green">Login</button>
+</div>
+<div class="actions">
+<button type="button" id="resetBtn" class="secondary">Forgot Password?</button>
+<button type="button" id="logoutBtn" class="secondary hidden">Logout</button>
+</div>
+<div id="userInfo" class="note"></div>
+</section>
+
+<div class="plan">
+<strong id="planName">ACCOUNT PLAN / à²–à²¾à²¤à³† à²¯à³‹à²œà²¨à³†</strong>
+<span id="usageCount">Login à²®à²¾à²¡à²¿à²¦ à²¨à²‚à²¤à²° à²¬à²³à²•à³† à²®à²¿à²¤à²¿ à²•à²¾à²£à²¿à²¸à³à²¤à³à²¤à²¦à³†</span>
+</div>
+
+<section id="generator" class="panel hidden">
+<h2>Voice Generator</h2>
+<div class="field"><label for="language">1. Select Language / à²­à²¾à²·à³† à²†à²¯à³à²•à³†à²®à²¾à²¡à²¿</label>
+<select id="language"><option value="kn-IN">Kannada / à²•à²¨à³à²¨à²¡</option><option value="en-IN">English India</option><option value="en-US">English US</option></select></div>
+<div class="field"><label for="gender">2. Select Voice / à²§à³à²µà²¨à²¿ à²†à²¯à³à²•à³†à²®à²¾à²¡à²¿</label>
+<select id="gender"><option value="female">Female Voice / à²®à²¹à²¿à²³à²¾ à²§à³à²µà²¨à²¿</option><option value="male">Male Voice / à²ªà³à²°à³à²· à²§à³à²µà²¨à²¿</option></select></div>
+<div class="field"><label for="text">3. Enter Your Text / à²¨à²¿à²®à³à²® à²ªà² à³à²¯ à²¬à²°à³†à²¯à²¿à²°à²¿</label>
+<textarea id="text" maxlength="5000" placeholder="à²¨à²¿à²®à³à²® à²ªà² à³à²¯à²µà²¨à³à²¨à³ à²‡à²²à³à²²à²¿ à²¬à²°à³†à²¯à²¿à²°à²¿... / Enter your text here..."></textarea></div>
+<div class="field"><label for="speed">4. Voice Speed / à²§à³à²µà²¨à²¿à²¯ à²µà³‡à²—</label>
+<select id="speed"><option value="0.8">Slow / à²¨à²¿à²§à²¾à²¨</option><option value="1" selected>Normal / à²¸à²¾à²®à²¾à²¨à³à²¯</option><option value="1.2">Fast / à²µà³‡à²—</option></select></div>
+<div class="actions">
+<button type="button" id="generateButton">â–¶ Generate Voice</button>
+<button type="button" id="downloadButton" class="green" disabled>â¬‡ Download MP3</button>
+</div>
+</section>
+
+<section class="panel">
+<h2>Premium Plans / à²ªà³à²°à³€à²®à²¿à²¯à²‚ à²¯à³‹à²œà²¨à³†à²—à²³à³</h2>
+<div class="plan-grid">
+<div class="plan-card"><strong>Monthly / à²®à²¾à²¸à²¿à²•</strong><div class="price">â‚¹49</div><div>à²¤à²¿à²‚à²—à²³à²¿à²—à³† 500 Voice</div></div>
+<div class="plan-card"><strong>Yearly / à²µà²¾à²°à³à²·à²¿à²•</strong><div class="price">â‚¹499</div><div>à²ªà³à²°à²¤à²¿ à²¤à²¿à²‚à²—à²³à³ 500 Voice</div></div>
+</div>
+<p class="note">Premium à²ªà²¾à²µà²¤à²¿ à²®à²¤à³à²¤à³ à²¸à³à²µà²¯à²‚à²šà²¾à²²à²¿à²¤ activation à²‡à²¨à³à²¨à³‚ à²œà³‹à²¡à²¿à²¸à²²à²¾à²—à²¿à²²à³à²². à²ªà²¾à²µà²¤à²¿ à²®à²¾à²¡à²¿à²¦à²‚à²¤à³† à²¤à³‹à²°à²¿à²¸à³à²µ à²¯à²¾à²µà³à²¦à³‡ à²¬à²Ÿà²¨à³ à²‡à²²à³à²²à²¿ à²‡à²²à³à²². à²ªà²¾à²µà²¤à²¿ à²µà³à²¯à²µà²¸à³à²¥à³† à²¸à²¿à²¦à³à²§à²µà²¾à²¦ à²¨à²‚à²¤à²° à²®à²¾à²¤à³à²° à²¯à³‹à²œà²¨à³† à²¸à²•à³à²°à²¿à²¯à²—à³Šà²³à²¿à²¸à²²à²¾à²—à³à²¤à³à²¤à²¦à³†.</p>
+</section>
+
 <div class="status" id="status" role="status">BE Studios Ready!</div>
-<p class="small-note">AI ಧ್ವನಿ ಸುರಕ್ಷಿತ Backend ಮೂಲಕ ರಚಿಸಲಾಗುತ್ತದೆ. ಈ prototype ನ ದಿನದ 2 ಉಚಿತ ಎಣಿಕೆ ಈ browser/device ಗೆ ಮಾತ್ರ; ಸಾರ್ವಜನಿಕ ವೆಬ್‌ಸೈಟ್‌ಗೆ server-side quota ಮತ್ತು login ಸೇರಿಸಬೇಕು.</p>
-<div class="footer">© 2026 BE Studios | AI Voice Generator</div></div>
+<p class="note">à²‰à²šà²¿à²¤ à²–à²¾à²¤à³†à²—à³† à²¦à²¿à²¨à²•à³à²•à³† 2 Voice. Premium à²–à²¾à²¤à³†à²—à³† à²ªà³à²°à²¤à²¿ à²¤à²¿à²‚à²—à²³à³ 500 Voice. à²¬à²³à²•à³† à²®à²¿à²¤à²¿ server à²®à²¤à³à²¤à³ Firebase à²®à³‚à²²à²• à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²²à²¾à²—à³à²¤à³à²¤à²¦à³†.</p>
+<div class="note" style="text-align:center">Â© 2026 BE Studios | AI Voice Generator</div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script>
-var DAILY_FREE_LIMIT=2,dateKey="beStudiosFreeDate",countKey="beStudiosFreeCount",lastAudioUrl=null;
-function today(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()}
-function usedCount(){try{if(localStorage.getItem(dateKey)!==today()){localStorage.setItem(dateKey,today());localStorage.setItem(countKey,"0")}return parseInt(localStorage.getItem(countKey)||"0",10)}catch(e){return 0}}
-function saveCount(n){try{localStorage.setItem(dateKey,today());localStorage.setItem(countKey,String(n))}catch(e){}}
-function refreshPlan(){var left=Math.max(0,DAILY_FREE_LIMIT-usedCount());document.getElementById("usageCount").textContent="Today: "+left+" free voices";document.getElementById("generator").classList.toggle("hidden",left<=0);document.getElementById("premiumPanel").classList.toggle("hidden",left>0)}
-async function generateVoice(){var text=document.getElementById("text").value.trim(),language=document.getElementById("language").value,gender=document.getElementById("gender").value,speed=Number(document.getElementById("speed").value),status=document.getElementById("status"),btn=document.getElementById("generateButton"),dl=document.getElementById("downloadButton");if(!text){alert("ದಯವಿಟ್ಟು ಮೊದಲು ಪಠ್ಯ ಬರೆಯಿರಿ.");return}if(usedCount()>=DAILY_FREE_LIMIT){refreshPlan();return}btn.disabled=true;dl.disabled=true;status.textContent="AI ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ... ದಯವಿಟ್ಟು ಕಾಯಿರಿ.";try{var response=await fetch("/api/speech",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text,language:language,gender:gender,speed:speed})});if(!response.ok){var err={};try{err=await response.json()}catch(e){}throw new Error(err.error||("Server error: "+response.status))}var blob=await response.blob();if(lastAudioUrl)URL.revokeObjectURL(lastAudioUrl);lastAudioUrl=URL.createObjectURL(blob);var audio=new Audio(lastAudioUrl);await audio.play();saveCount(usedCount()+1);refreshPlan();dl.disabled=false;status.textContent="ಧ್ವನಿ ಸಿದ್ಧವಾಗಿದೆ. MP3 ಡೌನ್‌ಲೋಡ್ ಮಾಡಬಹುದು."}catch(e){status.textContent="ದೋಷ: "+e.message}finally{btn.disabled=false}}
-function downloadMp3(){if(!lastAudioUrl){alert("ಮೊದಲು Generate Voice ಒತ್ತಿ.");return}var a=document.createElement("a");a.href=lastAudioUrl;a.download="BE-Studios-Voice.mp3";document.body.appendChild(a);a.click();a.remove()}
-refreshPlan();
-</script></body></html>
+const firebaseConfig = {
+  apiKey: "AIzaSyAzzrtvgfz03lHH1p9VtgoXLD5muhqjvCA",
+  authDomain: "be-studios-ai-voice.firebaseapp.com",
+  projectId: "be-studios-ai-voice",
+  storageBucket: "be-studios-ai-voice.firebasestorage.app",
+  messagingSenderId: "540857035383",
+  appId: "1:540857035383:web:d5112e3b8786565a533472",
+  measurementId: "G-26M9354P02"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+let lastAudioUrl = null;
+let currentQuota = null;
+
+const $ = id => document.getElementById(id);
+function setStatus(message, isError=false) {
+  $("status").textContent = message;
+  $("status").style.color = isError ? "#ffb4b4" : "#70e5a1";
+}
+async function apiFetch(url, options={}) {
+  const user = auth.currentUser;
+  if (!user) throw new Error("à²®à³Šà²¦à²²à³ Login à²®à²¾à²¡à²¿.");
+  const token = await user.getIdToken();
+  const headers = Object.assign({}, options.headers || {}, {"Authorization":"Bearer "+token});
+  return fetch(url, Object.assign({}, options, {headers}));
+}
+function showQuota(q) {
+  currentQuota = q;
+  $("planName").textContent = q.plan === "premium" ? "PREMIUM PLAN / à²ªà³à²°à³€à²®à²¿à²¯à²‚" : "FREE PLAN / à²‰à²šà²¿à²¤ à²¯à³‹à²œà²¨à³†";
+  $("usageCount").textContent = q.plan === "premium"
+    ? `à²ˆ à²¤à²¿à²‚à²—à²³à³ ${q.remaining} / 500 Voice à²‰à²³à²¿à²¦à²¿à²µà³†`
+    : `à²‡à²‚à²¦à³ ${q.remaining} / 2 à²‰à²šà²¿à²¤ Voice à²‰à²³à²¿à²¦à²¿à²µà³†`;
+  $("generator").classList.toggle("hidden", q.remaining <= 0);
+}
+async function loadAccount() {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    const response = await apiFetch("/api/me");
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "à²–à²¾à²¤à³† à²®à²¾à²¹à²¿à²¤à²¿ à²ªà²¡à³†à²¯à²²à³ à²¸à²¾à²§à³à²¯à²µà²¾à²—à²²à²¿à²²à³à²².");
+    $("userInfo").textContent = "Login à²†à²—à²¿à²¦à³†: " + (user.email || "");
+    showQuota(data.quota);
+  } catch (e) {
+    setStatus(e.message, true);
+  }
+}
+$("signupBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!email || password.length < 6) { setStatus("à²¸à²°à²¿à²¯à²¾à²¦ à²‡à²®à³‡à²²à³ à²®à²¤à³à²¤à³ à²•à²¨à²¿à²·à³à²  6 à²…à²•à³à²·à²°à²—à²³ à²ªà²¾à²¸à³â€Œà²µà²°à³à²¡à³ à²¨à²®à³‚à²¦à²¿à²¸à²¿.", true); return; }
+  try { await auth.createUserWithEmailAndPassword(email, password); setStatus("à²–à²¾à²¤à³† à²¸à³ƒà²·à³à²Ÿà²¿à²¯à²¾à²—à²¿à²¦à³†."); }
+  catch(e) { setStatus(e.message, true); }
+});
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim(), password = $("password").value;
+  if (!email || !password) { setStatus("à²‡à²®à³‡à²²à³ à²®à²¤à³à²¤à³ à²ªà²¾à²¸à³â€Œà²µà²°à³à²¡à³ à²¨à²®à³‚à²¦à²¿à²¸à²¿.", true); return; }
+  try { await auth.signInWithEmailAndPassword(email, password); setStatus("Login à²¯à²¶à²¸à³à²µà²¿à²¯à²¾à²—à²¿à²¦à³†."); }
+  catch(e) { setStatus(e.message, true); }
+});
+$("resetBtn").addEventListener("click", async () => {
+  const email = $("email").value.trim();
+  if (!email) { setStatus("à²®à³Šà²¦à²²à³ à²¨à²¿à²®à³à²® à²‡à²®à³‡à²²à³ à²¨à²®à³‚à²¦à²¿à²¸à²¿.", true); return; }
+  try { await auth.sendPasswordResetEmail(email); setStatus("Password reset à²‡à²®à³‡à²²à³ à²•à²³à³à²¹à²¿à²¸à²²à²¾à²—à²¿à²¦à³†. Inbox à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."); }
+  catch(e) { setStatus(e.message, true); }
+});
+$("logoutBtn").addEventListener("click", async () => {
+  try { await auth.signOut(); setStatus("Logout à²†à²—à²¿à²¦à³†."); }
+  catch(e) { setStatus(e.message, true); }
+});
+auth.onAuthStateChanged(async user => {
+  $("authPanel").classList.toggle("hidden", !!user);
+  $("logoutBtn").classList.toggle("hidden", !user);
+  $("generator").classList.toggle("hidden", !user);
+  $("userInfo").textContent = user ? "Login à²†à²—à²¿à²¦à³†: " + (user.email || "") : "à²‡à²¨à³à²¨à³‚ Login à²†à²—à²¿à²²à³à²².";
+  if (user) await loadAccount();
+  else {
+    $("planName").textContent = "ACCOUNT PLAN / à²–à²¾à²¤à³† à²¯à³‹à²œà²¨à³†";
+    $("usageCount").textContent = "Login à²®à²¾à²¡à²¿à²¦ à²¨à²‚à²¤à²° à²¬à²³à²•à³† à²®à²¿à²¤à²¿ à²•à²¾à²£à²¿à²¸à³à²¤à³à²¤à²¦à³†";
+    currentQuota = null;
+  }
+});
+$("generateButton").addEventListener("click", async () => {
+  const text = $("text").value.trim();
+  if (!text) { setStatus("à²¦à²¯à²µà²¿à²Ÿà³à²Ÿà³ à²®à³Šà²¦à²²à³ à²ªà² à³à²¯ à²¬à²°à³†à²¯à²¿à²°à²¿.", true); return; }
+  if (text.length > 5000) { setStatus("à²—à²°à²¿à²·à³à²  5,000 à²…à²•à³à²·à²°à²—à²³à³ à²®à²¾à²¤à³à²°.", true); return; }
+  const btn = $("generateButton"), dl = $("downloadButton");
+  btn.disabled = true; dl.disabled = true;
+  setStatus("AI à²§à³à²µà²¨à²¿ à²¸à²¿à²¦à³à²§à²µà²¾à²—à³à²¤à³à²¤à²¿à²¦à³†... à²¦à²¯à²µà²¿à²Ÿà³à²Ÿà³ à²•à²¾à²¯à²¿à²°à²¿.");
+  try {
+    const response = await apiFetch("/api/speech", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        text,
+        language:$("language").value,
+        gender:$("gender").value,
+        speed:Number($("speed").value)
+      })
+    });
+    if (!response.ok) {
+      let err = {};
+      try { err = await response.json(); } catch (_) {}
+      if (err.quota) showQuota(err.quota);
+      throw new Error(err.error || ("Server error: " + response.status));
+    }
+    const blob = await response.blob();
+    if (lastAudioUrl) URL.revokeObjectURL(lastAudioUrl);
+    lastAudioUrl = URL.createObjectURL(blob);
+    const audio = new Audio(lastAudioUrl);
+    await audio.play();
+    await loadAccount();
+    dl.disabled = false;
+    setStatus("à²§à³à²µà²¨à²¿ à²¸à²¿à²¦à³à²§à²µà²¾à²—à²¿à²¦à³†. MP3 à²¡à³Œà²¨à³â€Œà²²à³‹à²¡à³ à²®à²¾à²¡à²¬à²¹à³à²¦à³.");
+  } catch(e) {
+    setStatus(e.message, true);
+    await loadAccount();
+  } finally { btn.disabled = false; }
+});
+$("downloadButton").addEventListener("click", () => {
+  if (!lastAudioUrl) { setStatus("à²®à³Šà²¦à²²à³ Generate Voice à²’à²¤à³à²¤à²¿.", true); return; }
+  const a = document.createElement("a");
+  a.href = lastAudioUrl;
+  a.download = "BE-Studios-Voice.mp3";
+  document.body.appendChild(a); a.click(); a.remove();
+});
+</script>
+</body>
+</html>
