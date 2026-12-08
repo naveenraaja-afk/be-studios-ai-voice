@@ -11,18 +11,22 @@ session = requests.Session()
 def api_headers():
     key = os.environ.get("SONEX_API_KEY", "").strip()
     if not key:
-        raise RuntimeError("SONEX_API_KEY ಇನ್ನೂ Render ನಲ್ಲಿ ಸೇರಿಸಿಲ್ಲ.")
+        raise RuntimeError("SONEX_API_KEY à²…à²¨à³à²¨à³ Render Environment à²¨à²²à³à²²à²¿ à²¸à³‡à²°à²¿à²¸à²¿à²²à³à²².")
     return {"Authorization": "Bearer " + key}
 
 
-def extract_voices(payload):
+def get_voice_list():
+    response = session.get(API_BASE + "/voices", headers=api_headers(), timeout=30)
+    response.raise_for_status()
+    payload = response.json()
+    # Sonex currently documents a direct JSON array; accept common wrappers too.
     if isinstance(payload, list):
         return payload
     if isinstance(payload, dict):
-        for key in ("data", "voices", "items"):
-            if isinstance(payload.get(key), list):
-                return payload[key]
-    return []
+        for field in ("data", "voices", "items"):
+            if isinstance(payload.get(field), list):
+                return payload[field]
+    raise ValueError("Sonex API à²¯à²¿à²‚à²¦ voice list à²¸à²°à²¿à²¯à²¾à²¦ à²°à³‚à²ªà²¦à²²à³à²²à²¿ à²¬à²‚à²¦à²¿à²²à³à²².")
 
 
 @app.get("/")
@@ -32,41 +36,35 @@ def home():
 
 @app.get("/api/health")
 def health():
-    return jsonify({"ok": True, "api_key_configured": bool(os.environ.get("SONEX_API_KEY", "").strip())})
+    return jsonify({
+        "ok": True,
+        "api_key_configured": bool(os.environ.get("SONEX_API_KEY", "").strip())
+    })
 
 
 @app.get("/api/voices")
 def voices():
     try:
-        r = session.get(API_BASE + "/voices", headers=api_headers(), timeout=30)
-        if r.status_code >= 400:
-            return jsonify({"error": "Voice ಪಟ್ಟಿಯನ್ನು ಪಡೆಯಲು API ವಿಫಲವಾಗಿದೆ. Dashboard/API key ಪರಿಶೀಲಿಸಿ."}), r.status_code
-        items = extract_voices(r.json())
-        # Only send safe public metadata to the browser; never expose the API key.
+        available = get_voice_list()
         safe = []
-        for v in items:
-            if not isinstance(v, dict):
+        for voice in available:
+            if not isinstance(voice, dict):
                 continue
             safe.append({
-                "id": str(v.get("id", "")),
-                "name": str(v.get("name", "")),
-                "gender": str(v.get("gender", "")).lower(),
-                "language": str(v.get("language", "")),
-                "languages": v.get("languages", []) if isinstance(v.get("languages", []), list) else []
+                "id": str(voice.get("id", "")),
+                "name": str(voice.get("name", "")),
+                "gender": str(voice.get("gender", "unknown")).lower(),
+                "language": str(voice.get("language", "")),
+                "languages": voice.get("languages", []) if isinstance(voice.get("languages", []), list) else []
             })
         return jsonify({"voices": safe})
-    except RuntimeError as e:
-        return jsonify({"error": str(e)}), 503
+    except RuntimeError as error:
+        return jsonify({"error": str(error)}), 503
+    except requests.HTTPError as error:
+        status = error.response.status_code if error.response is not None else 502
+        return jsonify({"error": "Sonex voice list à²ªà²¡à³†à²¯à²²à³ à²¸à²¾à²§à³à²¯à²µà²¾à²—à²²à²¿à²²à³à²² (HTTP " + str(status) + "). API key à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."}), status
     except (requests.RequestException, ValueError):
-        return jsonify({"error": "Sonex API ಸಂಪರ್ಕಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ."}), 502
-
-
-def voice_matches_language(v, language):
-    values = [str(v.get("language", ""))] + [str(x) for x in (v.get("languages") or [])]
-    joined = " ".join(values).lower()
-    if language == "kn-IN":
-        return "kannada" in joined
-    return "english" in joined
+        return jsonify({"error": "Sonex API à²¸à²‚à²ªà²°à³à²•à²¿à²¸à²²à³ à²…à²¥à²µà²¾ voice list à²“à²¦à²²à³ à²¸à²¾à²§à³à²¯à²µà²¾à²—à²²à²¿à²²à³à²²."}), 502
 
 
 @app.post("/api/speech")
@@ -75,48 +73,77 @@ def speech():
     text = str(data.get("text", "")).strip()
     language = str(data.get("language", "kn-IN"))
     gender = str(data.get("gender", "female")).lower()
+
     if not text:
-        return jsonify({"error": "ದಯವಿಟ್ಟು ಪಠ್ಯ ನಮೂದಿಸಿ."}), 400
+        return jsonify({"error": "à²¦à²¯à²µà²¿à²Ÿà³à²Ÿà³ à²ªà² à³à²¯ à²¨à²®à³‚à²¦à²¿à²¸à²¿."}), 400
     if len(text) > 5000:
-        return jsonify({"error": "ಒಂದು ವಿನಂತಿಗೆ ಗರಿಷ್ಠ 5,000 ಅಕ್ಷರಗಳು ಮಾತ್ರ."}), 400
+        return jsonify({"error": "à²’à²‚à²¦à³ à²µà²¿à²¨à²‚à²¤à²¿à²—à³† à²—à²°à²¿à²·à³à²  5,000 à²…à²•à³à²·à²°à²—à²³à³ à²®à²¾à²¤à³à²°."}), 400
     if language not in ("kn-IN", "en-IN", "en-US"):
-        return jsonify({"error": "ಆಯ್ಕೆ ಮಾಡಿದ ಭಾಷೆ ಬೆಂಬಲಿತವಲ್ಲ."}), 400
+        return jsonify({"error": "à²†à²¯à³à²•à³† à²®à²¾à²¡à²¿à²¦ à²­à²¾à²·à³† à²¬à³†à²‚à²¬à²²à²¿à²¤à²µà²²à³à²²."}), 400
     if gender not in ("female", "male"):
-        return jsonify({"error": "Female ಅಥವಾ Male ಆಯ್ಕೆಮಾಡಿ."}), 400
+        return jsonify({"error": "Female à²…à²¥à²µà²¾ Male à²†à²¯à³à²•à³†à²®à²¾à²¡à²¿."}), 400
+
     try:
-        r = session.get(API_BASE + "/voices", headers=api_headers(), timeout=30)
-        r.raise_for_status()
-        available = extract_voices(r.json())
-        matches = [v for v in available if isinstance(v, dict)
-                   and str(v.get("gender", "")).lower() == gender
-                   and voice_matches_language(v, language)
-                   and v.get("id")]
+        available = get_voice_list()
+        # PÄá¹‡ini detects the language from the text. Do NOT filter voices by
+        # language: a voice can speak supported languages beyond its recorded accent.
+        matches = [voice for voice in available
+                   if isinstance(voice, dict)
+                   and str(voice.get("gender", "")).lower() == gender
+                   and voice.get("id")]
         if not matches:
-            lang_name = "ಕನ್ನಡ" if language == "kn-IN" else "ಇಂಗ್ಲಿಷ್"
-            gender_name = "ಮಹಿಳಾ" if gender == "female" else "ಪುರುಷ"
-            return jsonify({"error": f"ನಿಮ್ಮ Sonex workspace ನಲ್ಲಿ {lang_name} {gender_name} ಧ್ವನಿ ಲಭ್ಯವಿಲ್ಲ. Dashboard ನ Voices ಪಟ್ಟಿಯಲ್ಲಿ ಲಭ್ಯವಿರುವ ಧ್ವನಿಗಳನ್ನು ಪರಿಶೀಲಿಸಿ."}), 400
+            gender_label = "à²®à²¹à²¿à²³à²¾" if gender == "female" else "à²ªà³à²°à³à²·"
+            return jsonify({
+                "error": "à²¨à²¿à²®à³à²® Sonex workspace à²¨à²²à³à²²à²¿ " + gender_label + " à²§à³à²µà²¨à²¿ à²²à²­à³à²¯à²µà²¿à²²à³à²². Sonex Dashboard à²¨ Voices à²ªà²Ÿà³à²Ÿà²¿à²¯à²¨à³à²¨à³ à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."
+            }), 400
+
         voice_id = str(matches[0]["id"])
         try:
             speed = float(data.get("speed", 1.0))
         except (TypeError, ValueError):
             speed = 1.0
         speed = max(0.5, min(2.0, speed))
-        payload = {"text": text, "voice_id": voice_id, "language": "auto", "speed": speed, "output_format": "mp3"}
-        audio = session.post(API_BASE + "/speech", headers={**api_headers(), "Content-Type": "application/json"}, json=payload, timeout=120)
+
+        # Sonex documentation: language is auto-detected; output_format mp3
+        # returns raw MP3 bytes. The language selector remains in the UI to
+        # guide users, but the API detects it from the actual text.
+        payload = {
+            "text": text,
+            "voice_id": voice_id,
+            "language": "auto",
+            "speed": speed,
+            "output_format": "mp3"
+        }
+        audio = session.post(
+            API_BASE + "/speech",
+            headers={**api_headers(), "Content-Type": "application/json"},
+            json=payload,
+            timeout=120
+        )
         if audio.status_code >= 400:
-            return jsonify({"error": "Sonex TTS ದೋಷ (HTTP " + str(audio.status_code) + "). API balance ಮತ್ತು key ಪರಿಶೀಲಿಸಿ."}), audio.status_code
+            detail = "Sonex TTS à²¦à³‹à²· (HTTP " + str(audio.status_code) + ")."
+            if audio.status_code == 402:
+                detail += " à²‰à²šà²¿à²¤ à²•à³à²°à³†à²¡à²¿à²Ÿà³ à²…à²¥à²µà²¾ balance à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."
+            elif audio.status_code == 401:
+                detail += " API key à²¸à²°à²¿à²¯à²¿à²¦à³†à²¯à³‡ à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."
+            return jsonify({"error": detail}), audio.status_code
+
         if audio.headers.get("X-Voice-Fallback", "false").lower() == "true":
-            return jsonify({"error": "ಆಯ್ಕೆ ಮಾಡಿದ voice ಗುರುತಿಸಲಾಗಲಿಲ್ಲ. Voice ಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ."}), 502
+            return jsonify({"error": "à²†à²¯à³à²•à³† à²®à²¾à²¡à²¿à²¦ à²§à³à²µà²¨à²¿ à²—à³à²°à³à²¤à²¿à²¸à²²à³à²ªà²Ÿà³à²Ÿà²¿à²²à³à²². Sonex Voices à²ªà²Ÿà³à²Ÿà²¿à²¯à²¨à³à²¨à³ à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."}), 502
+
         return Response(audio.content, mimetype="audio/mpeg", headers={
             "Content-Disposition": "inline; filename=BE-Studios-Voice.mp3",
             "Cache-Control": "no-store"
         })
-    except RuntimeError as e:
-        return jsonify({"error": str(e)}), 503
+    except RuntimeError as error:
+        return jsonify({"error": str(error)}), 503
+    except requests.HTTPError as error:
+        status = error.response.status_code if error.response is not None else 502
+        return jsonify({"error": "Sonex API à²¦à³‹à²· (HTTP " + str(status) + ")."}), status
     except requests.RequestException:
-        return jsonify({"error": "Sonex API ಸಂಪರ್ಕ ದೋಷ. ಇಂಟರ್ನೆಟ್ ಅಥವಾ API ಸೇವೆ ಪರಿಶೀಲಿಸಿ."}), 502
+        return jsonify({"error": "Sonex API à²¸à²‚à²ªà²°à³à²• à²¦à³‹à²·. à²‡à²‚à²Ÿà²°à³à²¨à³†à²Ÿà³ à²…à²¥à²µà²¾ API à²¸à³‡à²µà³† à²ªà²°à²¿à²¶à³€à²²à²¿à²¸à²¿."}), 502
     except ValueError:
-        return jsonify({"error": "Sonex API ಯಿಂದ ಸರಿಯಾದ voice ಮಾಹಿತಿ ಸಿಗಲಿಲ್ಲ."}), 502
+        return jsonify({"error": "Sonex API à²¯à²¿à²‚à²¦ à²¸à²°à²¿à²¯à²¾à²¦ voice à²®à²¾à²¹à²¿à²¤à²¿ à²¸à²¿à²—à²²à²¿à²²à³à²²."}), 502
 
 
 if __name__ == "__main__":
