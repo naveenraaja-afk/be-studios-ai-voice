@@ -141,7 +141,19 @@ def quota_status(uid):
 def home():
     return send_from_directory(BASE_DIR, "index.html")
 
+@app.get("/terms.html")
+def terms():
+    return send_from_directory(BASE_DIR, "terms.html")
 
+
+@app.get("/privacy.html")
+def privacy():
+    return send_from_directory(BASE_DIR, "privacy.html")
+
+
+@app.get("/refund.html")
+def refund():
+    return send_from_directory(BASE_DIR, "refund.html")
 @app.get("/api/health")
 def health():
     return jsonify({
