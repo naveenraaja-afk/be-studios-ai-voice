@@ -173,7 +173,7 @@ $("logoutBtn").addEventListener("click", async () => {
 });
 auth.onAuthStateChanged(async user => {
 $("#authPanel").classList.remove("hidden");
-
+$("#authPanel").querySelector("h2").classList.toggle("hidden", !!user);
 $("#email").classList.toggle("hidden", !!user);
 $("#password").classList.toggle("hidden", !!user);
 $("#signupBtn").classList.toggle("hidden", !!user);
