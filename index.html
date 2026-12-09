@@ -120,12 +120,40 @@ async function apiFetch(url, options={}) {
   return fetch(url, Object.assign({}, options, {headers}));
 }
 function showQuota(q) {
-  currentQuota = q;
-  $("planName").textContent = q.plan === "premium" ? "PREMIUM PLAN / \u0caa\u0ccd\u0cb0\u0cc0\u0cae\u0cbf\u0caf\u0c82" : "FREE PLAN / \u0c89\u0c9a\u0cbf\u0ca4 \u0caf\u0ccb\u0c9c\u0ca8\u0cc6";
-  $("usageCount").textContent = q.plan === "premium"
-    ? `\u0c88 \u0ca4\u0cbf\u0c82\u0c97\u0cb3\u0cc1 ${q.remaining} / 500 Voice \u0c89\u0cb3\u0cbf\u0ca6\u0cbf\u0cb5\u0cc6`
-    : `\u0c87\u0c82\u0ca6\u0cc1 ${q.remaining} / 2 \u0c89\u0c9a\u0cbf\u0ca4 Voice \u0c89\u0cb3\u0cbf\u0ca6\u0cbf\u0cb5\u0cc6`;
-  $("generator").classList.toggle("hidden", q.remaining <= 0);
+  async function refreshQuota(){
+  if(!auth.currentUser) return;
+
+  const response = await fetch("/api/me", {
+    headers: await authHeaders()
+  });
+
+  const data = await response.json();
+
+  if(!response.ok)
+    throw new Error(data.error || "ಬಳಕೆ ಮಿತಿ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.");
+
+  currentQuota = data.quota;
+
+  const unit = currentQuota.plan === "premium"
+    ? "ಈ ತಿಂಗಳ Premium Voice"
+    : "ಇಂದಿನ ಉಚಿತ Voice";
+
+  document.getElementById("usageCount").textContent =
+    unit + ": " + currentQuota.remaining + " / " +
+    currentQuota.limit + " ಉಳಿದಿವೆ";
+
+  const limitOver = currentQuota.remaining <= 0;
+
+  document.getElementById("generateButton").disabled = limitOver;
+
+  document.getElementById("generateButton").textContent =
+    limitOver ? "ಉಚಿತ ಮಿತಿ ಮುಗಿದಿದೆ" : "▶ Generate Voice";
+
+  document.getElementById("premiumPanel").classList.toggle(
+    "hidden",
+    !limitOver || currentQuota.plan === "premium"
+  );
+}
 }
 async function loadAccount() {
   const user = auth.currentUser;
