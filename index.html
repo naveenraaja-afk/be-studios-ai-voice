@@ -120,40 +120,21 @@ async function apiFetch(url, options={}) {
   return fetch(url, Object.assign({}, options, {headers}));
 }
 function showQuota(q) {
-  async function refreshQuota(){
-  if(!auth.currentUser) return;
+  currentQuota = q;
 
-  const response = await fetch("/api/me", {
-    headers: await authHeaders()
-  });
+  $("planName").textContent =
+    q.plan === "premium"
+      ? "PREMIUM PLAN / ಪ್ರೀಮಿಯಂ"
+      : "ACCOUNT PLAN / ಖಾತೆ";
 
-  const data = await response.json();
+  $("usageCount").textContent =
+    (q.plan === "premium" ? "ಈ ತಿಂಗಳ Premium Voice: " : "ಇಂದಿನ ಉಚಿತ Voice: ")
+    + q.remaining + " / " + q.limit + " ಉಳಿದಿವೆ";
 
-  if(!response.ok)
-    throw new Error(data.error || "ಬಳಕೆ ಮಿತಿ ಪಡೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.");
+  $("generateButton").disabled = q.remaining <= 0;
 
-  currentQuota = data.quota;
-
-  const unit = currentQuota.plan === "premium"
-    ? "ಈ ತಿಂಗಳ Premium Voice"
-    : "ಇಂದಿನ ಉಚಿತ Voice";
-
-  document.getElementById("usageCount").textContent =
-    unit + ": " + currentQuota.remaining + " / " +
-    currentQuota.limit + " ಉಳಿದಿವೆ";
-
-  const limitOver = currentQuota.remaining <= 0;
-
-  document.getElementById("generateButton").disabled = limitOver;
-
-  document.getElementById("generateButton").textContent =
-    limitOver ? "ಉಚಿತ ಮಿತಿ ಮುಗಿದಿದೆ" : "▶ Generate Voice";
-
-  document.getElementById("premiumPanel").classList.toggle(
-    "hidden",
-    !limitOver || currentQuota.plan === "premium"
-  );
-}
+  $("generateButton").textContent =
+    q.remaining <= 0 ? "ಉಚಿತ ಮಿತಿ ಮುಗಿದಿದೆ" : "▶ Generate Voice";
 }
 async function loadAccount() {
   const user = auth.currentUser;
