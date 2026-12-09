@@ -21,6 +21,16 @@ button:disabled{opacity:.55;cursor:wait}
 button.secondary{background:#52647f}
 button.green{background:#16803c}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+  .audio-actions{
+  display:flex;
+  gap:6px;
+  align-items:stretch;
+}
+.audio-actions #replayButton{
+  flex:0 0 52px;
+  padding-left:8px;
+  padding-right:8px;
+}
 .plan{padding:14px;text-align:center;border-radius:10px;background:#123b36;border:1px solid #267a66;color:#b9f5d8;line-height:1.6}
 #usageCount{font-size:19px;font-weight:bold}
 .status{min-height:26px;margin-top:15px;text-align:center;color:#70e5a1;line-height:1.5;overflow-wrap:anywhere}
@@ -71,7 +81,10 @@ button.green{background:#16803c}
 <select id="speed"><option value="0.8">Slow / &#xca8;&#xcbf;&#xca7;&#xcbe;&#xca8;</option><option value="1" selected>Normal / &#xcb8;&#xcbe;&#xcae;&#xcbe;&#xca8;&#xccd;&#xcaf;</option><option value="1.2">Fast / &#xcb5;&#xcc7;&#xc97;</option></select></div>
 <div class="actions">
 <button type="button" id="generateButton">&#x25b6; Generate Voice</button>
-<button type="button" id="downloadButton" class="green" disabled>&#x2b07; Download MP3</button>
+<div class="audio-actions">
+  <button type="button" id="downloadButton" class="green" disabled>⬇ Download MP3</button>
+  <button type="button" id="replayButton" class="secondary" disabled>▶</button>
+</div>
 </div>
 </section>
 
@@ -211,6 +224,7 @@ $("generateButton").addEventListener("click", async () => {
   if (text.length > 5000) { setStatus("\u0c97\u0cb0\u0cbf\u0cb7\u0ccd\u0ca0 5,000 \u0c85\u0c95\u0ccd\u0cb7\u0cb0\u0c97\u0cb3\u0cc1 \u0cae\u0cbe\u0ca4\u0ccd\u0cb0.", true); return; }
   const btn = $("generateButton"), dl = $("downloadButton");
   btn.disabled = true; dl.disabled = true;
+  $("replayButton").disabled = true;
   setStatus("AI \u0ca7\u0ccd\u0cb5\u0ca8\u0cbf \u0cb8\u0cbf\u0ca6\u0ccd\u0ca7\u0cb5\u0cbe\u0c97\u0cc1\u0ca4\u0ccd\u0ca4\u0cbf\u0ca6\u0cc6... \u0ca6\u0caf\u0cb5\u0cbf\u0c9f\u0ccd\u0c9f\u0cc1 \u0c95\u0cbe\u0caf\u0cbf\u0cb0\u0cbf.");
   try {
     const response = await apiFetch("/api/speech", {
@@ -236,6 +250,7 @@ $("generateButton").addEventListener("click", async () => {
     await audio.play();
     await loadAccount();
     dl.disabled = false;
+    $("replayButton").disabled = false;
     setStatus("\u0ca7\u0ccd\u0cb5\u0ca8\u0cbf \u0cb8\u0cbf\u0ca6\u0ccd\u0ca7\u0cb5\u0cbe\u0c97\u0cbf\u0ca6\u0cc6. MP3 \u0ca1\u0ccc\u0ca8\u0ccd\u200c\u0cb2\u0ccb\u0ca1\u0ccd \u0cae\u0cbe\u0ca1\u0cac\u0cb9\u0cc1\u0ca6\u0cc1.");
   } catch(e) {
     setStatus(e.message, true);
@@ -248,6 +263,17 @@ $("downloadButton").addEventListener("click", () => {
   a.href = lastAudioUrl;
   a.download = "BE-Studios-Voice.mp3";
   document.body.appendChild(a); a.click(); a.remove();
+});
+  $("replayButton").addEventListener("click", async () => {
+  if (!lastAudioUrl) return;
+
+  const audio = new Audio(lastAudioUrl);
+
+  try {
+    await audio.play();
+  } catch (e) {
+    setStatus("Voice ಪ್ಲೇ ಆಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.", true);
+  }
 });
 </script>
 </body>
